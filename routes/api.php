@@ -3,6 +3,7 @@
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\API\AuthController;
+use App\Http\Controllers\API\PasswordResetController;
 use App\Http\Controllers\BalanceController;
 use App\Http\Controllers\IncomeController;
 use App\Http\Controllers\SavingController;
@@ -34,6 +35,12 @@ use App\Http\Controllers\InvoiceController;
 
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
+
+Route::middleware('throttle:password-reset')->group(function () {
+    Route::post('/forgot-password', [PasswordResetController::class, 'sendOtp']);
+    Route::post('/verify-otp', [PasswordResetController::class, 'verifyOtp']);
+    Route::post('/reset-password', [PasswordResetController::class, 'resetPassword']);
+});
 
 // Protected routes example
 Route::middleware('auth.token:sanctum')->group(function () {

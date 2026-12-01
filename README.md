@@ -36,3 +36,15 @@ For a bulk transfer, use `POST /api/savings/transfer-selected` with a new UUID i
 The request credits today's balance once and records a transfer for each source row. If any row is unavailable, the whole request fails. The source category is preserved and serves as the default remark. Earlier category transfers did not link individual rows, so they reduce the oldest available entries in their category first. Reuse the same UUID and payload to retry a bulk request safely.
 
 New transfers reduce the reported savings total only for source rows originally marked **Deduct from balance**. Every transfer credits the balance, and every transferred amount uses up the source's transferable amount, including transfers with a zero savings deduction. Savings rows expose the actual change as `savings_deduction` on transfer entries. Earlier transfer records with a null deduction retain their original full deduction. Category transfers use the oldest available entries first.
+
+## Forgot password API
+
+Run `php artisan migrate --force` to create the `password_reset_challenges` table. Configure the production mailer and sender using the deployment's `MAIL_*` settings so reset codes reach the user's registered email.
+
+These endpoints are public and accept JSON. Send `Accept: application/json` and `Content-Type: application/json`.
+
+1. `POST /api/forgot-password` with `{"email":"user@example.com"}`. A successful request returns `202`. The six-digit code is sent by email when the account exists. Wait at least one minute before requesting another code.
+2. `POST /api/verify-otp` with `{"email":"user@example.com","otp":"012345"}`. Send the code as a string to preserve leading zeros. A valid code returns `200` with a single-use `reset_token` and `expires_in` in seconds. The code expires in 10 minutes or after five incorrect attempts.
+3. `POST /api/reset-password` with the same `email`, the returned `reset_token`, and matching `password` and `password_confirmation` fields. The reset token expires in 10 minutes. A successful reset returns `200`, revokes existing API tokens, and requires users to sign in with the new password.
+
+Invalid or expired codes and reset tokens return `422`. These endpoints share a per-IP rate limit and return `429` when it is exceeded.
