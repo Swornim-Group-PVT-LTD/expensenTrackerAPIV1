@@ -45,6 +45,7 @@ Route::middleware('throttle:password-reset')->group(function () {
 // Protected routes example
 Route::middleware('auth.token:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
+    Route::get('/password-reset/activity', [PasswordResetController::class, 'activity']);
     Route::get('/profile', [AuthController::class, 'profile']);
     Route::patch('/profile', [AuthController::class, 'updateProfile']);
 });

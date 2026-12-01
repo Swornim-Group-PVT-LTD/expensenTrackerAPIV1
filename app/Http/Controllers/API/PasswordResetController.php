@@ -5,6 +5,7 @@ namespace App\Http\Controllers\API;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
@@ -14,6 +15,32 @@ class PasswordResetController extends Controller
 {
     private const EXPIRY_MINUTES = 10;
     private const MAX_ATTEMPTS = 5;
+
+    public function activity(Request $request)
+    {
+        $latest = $this->challenge($request->user())->first();
+        $data = null;
+
+        if ($latest) {
+            $expires = Carbon::parse($latest->expires_at);
+            $status = match (true) {
+                !$latest->otp_hash && !$latest->reset_token_hash => 'used',
+                $expires->lte(now()) => 'expired',
+                $latest->attempts >= self::MAX_ATTEMPTS => 'locked',
+                $latest->reset_token_hash !== null => 'verified',
+                default => 'pending',
+            };
+
+            $data = [
+                'requested_at' => Carbon::parse($latest->requested_at)->toIso8601String(),
+                'expires_at' => $expires->toIso8601String(),
+                'status' => $status,
+                'failed_attempts' => (int) $latest->attempts,
+            ];
+        }
+
+        return response()->json(['data' => $data])->header('Cache-Control', 'no-store');
+    }
 
     public function sendOtp(Request $request)
     {
@@ -121,7 +148,7 @@ class PasswordResetController extends Controller
 
             $user->forceFill(['password' => Hash::make($data['password'])])->save();
             $user->tokens()->delete();
-            $challenge->delete();
+            $challenge->update(['otp_hash' => null, 'reset_token_hash' => null]);
 
             return response()->json(['message' => 'Password changed successfully. Please sign in again.']);
         }, 3);
