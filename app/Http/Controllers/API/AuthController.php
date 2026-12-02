@@ -60,7 +60,7 @@ class AuthController extends Controller
         |--------------------------------------------------------------------------
         */
 
-        $latestCustomer = User::orderByDesc('id')->first();
+        $latestCustomer = User::where('customerid', 'like', 'CUST%')->orderByDesc('id')->first();
 
         $newNumericId = $latestCustomer
             ? (int) str_replace('CUST', '', $latestCustomer->customerid) + 1
