@@ -9,6 +9,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\Rule;
 
 class AdminAccessController extends Controller
 {
@@ -20,7 +21,7 @@ class AdminAccessController extends Controller
 
         $delivery = DB::transaction(function () use ($data) {
             $user = User::where('email', $data['email'])->lockForUpdate()->first();
-            if (!$user || $user->access_role !== null) {
+            if (!$user || !$user->canSignIn() || $user->access_role !== null) {
                 return null;
             }
 
@@ -63,7 +64,7 @@ class AdminAccessController extends Controller
 
         $verifiedEmail = DB::transaction(function () use ($data) {
             $user = User::where('email', $data['email'])->lockForUpdate()->first();
-            if (!$user || $user->access_role !== null) {
+            if (!$user || !$user->canSignIn() || $user->access_role !== null) {
                 return null;
             }
 
@@ -89,7 +90,7 @@ class AdminAccessController extends Controller
             return response()->json(['message' => 'The verification code is invalid or expired.'], 422);
         }
 
-        foreach (User::where('access_role', User::ROLE_SUPERADMIN)->pluck('email') as $email) {
+        foreach (User::where('access_role', User::ROLE_SUPERADMIN)->where('is_active', true)->whereNull('deleted_at')->pluck('email') as $email) {
             $this->mail($email, 'ExpenseTracker admin access request', "{$verifiedEmail} verified their email and requested admin access. Sign in to review it.");
         }
 
@@ -138,17 +139,103 @@ class AdminAccessController extends Controller
 
         $users = User::orderByDesc('id')->paginate(25, [
             'id', 'first_name', 'middle_name', 'last_name', 'email', 'user_type', 'access_role', 'created_at',
+            'is_active', 'deleted_at',
         ]);
-        $users->through(fn (User $user) => [
+        $users->through(fn (User $user) => $this->directoryUser($user));
+
+        return response()->json($users)->header('Cache-Control', 'no-store');
+    }
+
+    public function updateUser(Request $request, int $userId)
+    {
+        $this->requireSuperadmin($request);
+        $data = $request->validate([
+            'first_name' => 'required|string|max:255',
+            'middle_name' => 'nullable|string|max:255',
+            'last_name' => 'required|string|max:255',
+            'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users')->ignore($userId)],
+        ]);
+
+        return DB::transaction(function () use ($userId, $data) {
+            $user = $this->manageableUser($userId);
+            $user->fill($data);
+
+            if ($user->isDirty('email')) {
+                $user->email_verified_at = null;
+                $this->revokeAccountAccess($user);
+            }
+
+            $user->save();
+
+            return response()->json(['data' => $this->directoryUser($user)]);
+        }, 3);
+    }
+
+    public function updateUserStatus(Request $request, int $userId)
+    {
+        $this->requireSuperadmin($request);
+        $data = $request->validate(['is_active' => 'required|boolean']);
+
+        return DB::transaction(function () use ($userId, $data) {
+            $user = $this->manageableUser($userId);
+            $user->is_active = (bool) $data['is_active'];
+            $user->save();
+
+            if (!$user->is_active) {
+                $this->revokeAccountAccess($user);
+            }
+
+            return response()->json(['data' => $this->directoryUser($user)]);
+        }, 3);
+    }
+
+    public function deleteUser(Request $request, int $userId)
+    {
+        $this->requireSuperadmin($request);
+
+        return DB::transaction(function () use ($userId) {
+            $user = $this->manageableUser($userId, true);
+            $user->is_active = false;
+            $user->deleted_at ??= now();
+            $user->save();
+            $this->revokeAccountAccess($user);
+
+            return response()->json(['data' => $this->directoryUser($user)]);
+        }, 3);
+    }
+
+    private function manageableUser(int $userId, bool $allowDeleted = false): User
+    {
+        $user = User::whereKey($userId)->lockForUpdate()->firstOrFail();
+        abort_if($user->access_role === User::ROLE_SUPERADMIN, 403, 'Superadmin accounts are managed from the server.');
+        abort_if(!$allowDeleted && $user->deleted_at !== null, 409, 'Deleted accounts cannot be changed.');
+
+        return $user;
+    }
+
+    private function revokeAccountAccess(User $user): void
+    {
+        $user->tokens()->delete();
+        DB::table('password_reset_challenges')->where('user_id', $user->id)->delete();
+        $this->requests()->where('user_id', $user->id)->whereNull('approved_at')
+            ->update(['otp_hash' => null, 'verified_at' => null, 'expires_at' => now()]);
+    }
+
+    private function directoryUser(User $user): array
+    {
+        return [
             'id' => $user->id,
+            'first_name' => $user->first_name,
+            'middle_name' => $user->middle_name,
+            'last_name' => $user->last_name,
             'full_name' => $this->fullName($user),
             'email' => $user->email,
             'user_type' => $user->user_type,
             'access_role' => $user->access_role,
+            'is_active' => $user->canSignIn(),
+            'deleted_at' => $user->deleted_at?->toIso8601String(),
             'created_at' => $user->created_at?->toIso8601String(),
-        ]);
-
-        return response()->json($users)->header('Cache-Control', 'no-store');
+        ];
     }
 
     private function fullName(object $user): string
@@ -170,7 +257,7 @@ class AdminAccessController extends Controller
             }
 
             abort_unless(
-                $record?->verified_at && !$record->approved_at && $record->email === $user->email && $user->access_role === null,
+                $record?->verified_at && !$record->approved_at && $record->email === $user->email && $user->access_role === null && $user->canSignIn(),
                 409,
                 'This request is no longer eligible for approval.'
             );

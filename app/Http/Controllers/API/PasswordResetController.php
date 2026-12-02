@@ -156,7 +156,9 @@ class PasswordResetController extends Controller
 
     private function lockUser(string $email): ?User
     {
-        return User::where('email', $email)->lockForUpdate()->first();
+        $user = User::where('email', $email)->lockForUpdate()->first();
+
+        return $user?->canSignIn() ? $user : null;
     }
 
     private function challenge(User $user)

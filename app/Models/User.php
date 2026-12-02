@@ -54,5 +54,12 @@ class User extends Authenticatable
      */
     protected $casts = [
         'email_verified_at' => 'datetime',
+        'is_active' => 'boolean',
+        'deleted_at' => 'datetime',
     ];
+
+    public function canSignIn(): bool
+    {
+        return $this->is_active !== false && $this->deleted_at === null;
+    }
 }
