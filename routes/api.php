@@ -50,6 +50,12 @@ Route::prefix('admin-access')->middleware('throttle:password-reset')->group(func
 
 Route::middleware('auth.token:sanctum')->prefix('admin-access')->group(function () {
     Route::get('/users', [AdminAccessController::class, 'users'])->name('admin-access.users');
+    Route::patch('/users/{userId}', [AdminAccessController::class, 'updateUser'])
+        ->whereNumber('userId')->name('admin-access.users.update');
+    Route::patch('/users/{userId}/status', [AdminAccessController::class, 'updateUserStatus'])
+        ->whereNumber('userId')->name('admin-access.users.status');
+    Route::delete('/users/{userId}', [AdminAccessController::class, 'deleteUser'])
+        ->whereNumber('userId')->name('admin-access.users.delete');
     Route::get('/requests', [AdminAccessController::class, 'index'])->name('admin-access.index');
     Route::post('/requests/{userId}/approve', [AdminAccessController::class, 'approve'])
         ->whereNumber('userId')->name('admin-access.approve');

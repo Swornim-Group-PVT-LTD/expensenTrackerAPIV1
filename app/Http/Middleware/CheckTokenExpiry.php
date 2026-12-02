@@ -13,9 +13,10 @@ class CheckTokenExpiry extends Authenticate
     {
         $protectedNext = $next;
         $next = function ($request) use ($protectedNext) {
+            abort_unless($request->user()->canSignIn(), 401, 'This account is unavailable.');
             abort_if(
                 $request->user()->access_role === User::ROLE_SUPERADMIN
-                    && !$request->routeIs('admin-access.index', 'admin-access.approve', 'admin-access.users', 'login.logout'),
+                    && !$request->routeIs('admin-access.index', 'admin-access.approve', 'admin-access.users', 'admin-access.users.update', 'admin-access.users.status', 'admin-access.users.delete', 'login.logout'),
                 403
             );
 

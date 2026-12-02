@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -152,22 +153,24 @@ class AuthController extends Controller
             default => null,
         };
 
-        $user = User::where('email', $credentials['email'])->first();
+        return DB::transaction(function () use ($credentials, $requiredRole) {
+            $user = User::where('email', $credentials['email'])->lockForUpdate()->first();
 
-        if (!$user || !Hash::check($credentials['password'], $user->password) || $user->access_role !== $requiredRole) {
+            if (!$user || !$user->canSignIn() || !Hash::check($credentials['password'], $user->password) || $user->access_role !== $requiredRole) {
+                return response()->json([
+                    'message' => 'Invalid credentials for this sign-in page.',
+                ], 401); // Unauthorized
+            }
+
+            $token = $user->createToken('auth_token')->plainTextToken;
+
             return response()->json([
-                'message' => 'Invalid credentials for this sign-in page.',
-            ], 401); // Unauthorized
-        }
-
-        $token = $user->createToken('auth_token')->plainTextToken;
-
-        return response()->json([
-            'message' => 'Login successful',
-            'access_token' => $token,
-            'token_type' => 'Bearer',
-            'user' => $user,
-        ]);
+                'message' => 'Login successful',
+                'access_token' => $token,
+                'token_type' => 'Bearer',
+                'user' => $user,
+            ]);
+        }, 3);
     }
 
     public function profile(Request $request)
