@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\User;
 use Closure;
 use Illuminate\Support\Arr;
 use Laravel\Sanctum\Sanctum;
@@ -10,6 +11,17 @@ class CheckTokenExpiry extends Authenticate
 {
     public function handle($request, Closure $next, ...$guards)
     {
+        $protectedNext = $next;
+        $next = function ($request) use ($protectedNext) {
+            abort_if(
+                $request->user()->access_role === User::ROLE_SUPERADMIN
+                    && !$request->routeIs('admin-access.index', 'admin-access.approve', 'login.logout'),
+                403
+            );
+
+            return $protectedNext($request);
+        };
+
         $bearerToken = $request->bearerToken();
 
         if ($bearerToken) {
