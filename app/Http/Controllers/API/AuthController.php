@@ -156,10 +156,17 @@ class AuthController extends Controller
         return DB::transaction(function () use ($credentials, $requiredRole) {
             $user = User::where('email', $credentials['email'])->lockForUpdate()->first();
 
-            if (!$user || !$user->canSignIn() || !Hash::check($credentials['password'], $user->password) || $user->access_role !== $requiredRole) {
+            if (!$user || $user->deleted_at !== null || !Hash::check($credentials['password'], $user->password) || $user->access_role !== $requiredRole) {
                 return response()->json([
                     'message' => 'Invalid credentials for this sign-in page.',
                 ], 401); // Unauthorized
+            }
+
+            if (!$user->canSignIn()) {
+                return response()->json([
+                    'code' => 'ACCOUNT_DISABLED',
+                    'message' => 'This account is disabled. Please contact Head Office or request activation.',
+                ], 403);
             }
 
             $token = $user->createToken('auth_token')->plainTextToken;
