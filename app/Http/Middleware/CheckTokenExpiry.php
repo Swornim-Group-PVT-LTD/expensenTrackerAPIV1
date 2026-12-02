@@ -15,7 +15,7 @@ class CheckTokenExpiry extends Authenticate
         $next = function ($request) use ($protectedNext) {
             abort_if(
                 $request->user()->access_role === User::ROLE_SUPERADMIN
-                    && !$request->routeIs('admin-access.index', 'admin-access.approve', 'login.logout'),
+                    && !$request->routeIs('admin-access.index', 'admin-access.approve', 'admin-access.users', 'login.logout'),
                 403
             );
 

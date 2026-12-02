@@ -99,10 +99,21 @@ class AdminAccessController extends Controller
     public function index(Request $request)
     {
         $this->requireSuperadmin($request);
-        $records = $this->requests()->orderByDesc('requested_at')->orderByDesc('user_id')
-            ->paginate(25, ['user_id', 'email', 'requested_at', 'expires_at', 'attempts', 'verified_at', 'approved_at']);
+        $records = $this->requests()
+            ->leftJoin('users', 'users.id', '=', 'admin_access_requests.user_id')
+            ->orderByDesc('admin_access_requests.requested_at')
+            ->orderByDesc('admin_access_requests.user_id')
+            ->paginate(25, [
+                'admin_access_requests.user_id', 'admin_access_requests.email',
+                'admin_access_requests.requested_at', 'admin_access_requests.expires_at',
+                'admin_access_requests.attempts', 'admin_access_requests.verified_at',
+                'admin_access_requests.approved_at',
+                'users.first_name', 'users.middle_name', 'users.last_name',
+            ]);
 
         $records->through(function ($record) {
+            $record->full_name = $this->fullName($record);
+            unset($record->first_name, $record->middle_name, $record->last_name);
             $record->status = match (true) {
                 $record->approved_at !== null => 'approved',
                 $record->verified_at !== null => 'pending_approval',
@@ -119,6 +130,30 @@ class AdminAccessController extends Controller
         });
 
         return response()->json($records)->header('Cache-Control', 'no-store');
+    }
+
+    public function users(Request $request)
+    {
+        $this->requireSuperadmin($request);
+
+        $users = User::orderByDesc('id')->paginate(25, [
+            'id', 'first_name', 'middle_name', 'last_name', 'email', 'user_type', 'access_role', 'created_at',
+        ]);
+        $users->through(fn (User $user) => [
+            'id' => $user->id,
+            'full_name' => $this->fullName($user),
+            'email' => $user->email,
+            'user_type' => $user->user_type,
+            'access_role' => $user->access_role,
+            'created_at' => $user->created_at?->toIso8601String(),
+        ]);
+
+        return response()->json($users)->header('Cache-Control', 'no-store');
+    }
+
+    private function fullName(object $user): string
+    {
+        return implode(' ', array_filter([$user->first_name, $user->middle_name, $user->last_name]));
     }
 
     public function approve(Request $request, int $userId)

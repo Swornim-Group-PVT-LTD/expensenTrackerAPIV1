@@ -49,6 +49,7 @@ Route::prefix('admin-access')->middleware('throttle:password-reset')->group(func
 });
 
 Route::middleware('auth.token:sanctum')->prefix('admin-access')->group(function () {
+    Route::get('/users', [AdminAccessController::class, 'users'])->name('admin-access.users');
     Route::get('/requests', [AdminAccessController::class, 'index'])->name('admin-access.index');
     Route::post('/requests/{userId}/approve', [AdminAccessController::class, 'approve'])
         ->whereNumber('userId')->name('admin-access.approve');
