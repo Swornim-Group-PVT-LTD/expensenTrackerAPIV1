@@ -53,7 +53,7 @@ Invalid or expired codes and reset tokens return `422`. These endpoints share a 
 
 Deploy the backend and run `php artisan migrate --force`. The migration adds a nullable `users.access_role` field and an `admin_access_requests` table. Existing users retain their regular access. Approved admin accounts use `a`, and superadmin accounts use `sa`.
 
-To set up the superadmin, register the account with its intended email if it does not exist, then run the following from the deployed Laravel directory. Enter a fresh password at the hidden prompts.
+To provision a superadmin directly in the database, run the following from the deployed Laravel directory. If the email is new, enter the requested account details. Enter a fresh password at the hidden prompts.
 
 ```bash
 php artisan admin:provision-superadmin sachinmrjn001@gmail.com
