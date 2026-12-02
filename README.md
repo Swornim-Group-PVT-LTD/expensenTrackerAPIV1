@@ -48,3 +48,19 @@ These endpoints are public and accept JSON. Send `Accept: application/json` and 
 3. `POST /api/reset-password` with the same `email`, the returned `reset_token`, and matching `password` and `password_confirmation` fields. The reset token expires in 10 minutes. A successful reset returns `200`, revokes existing API tokens, and requires users to sign in with the new password.
 
 Invalid or expired codes and reset tokens return `422`. These endpoints share a per-IP rate limit and return `429` when it is exceeded.
+
+## Admin access
+
+Deploy the backend and run `php artisan migrate --force`. The migration adds a nullable `users.access_role` field and an `admin_access_requests` table. Existing users retain their regular access. Approved admin accounts use `a`, and superadmin accounts use `sa`.
+
+To set up the superadmin, register the account with its intended email if it does not exist, then run the following from the deployed Laravel directory. Enter a fresh password at the hidden prompts.
+
+```bash
+php artisan admin:provision-superadmin sachinmrjn001@gmail.com
+```
+
+The command hashes the password, sets the superadmin role, and revokes existing API tokens for that account. The superadmin uses the same sign-in page and lands on the approval view. Their authenticated API access is restricted to reviewing requests, approving requests, and signing out.
+
+- `POST /api/admin-access/request` accepts `{"email":"user@example.com"}` and sends an email code to an eligible registered user.
+- `POST /api/admin-access/verify` accepts `{"email":"user@example.com","otp":"012345"}` and submits the verified request to the superadmin. Configure real production mail delivery using the deployment's `MAIL_*` settings.
+- `GET /api/admin-access/requests` and `POST /api/admin-access/requests/{userId}/approve` require a superadmin bearer token. The list contains request and verification metadata. Codes are stored as keyed hashes and delivered to the requester by email.

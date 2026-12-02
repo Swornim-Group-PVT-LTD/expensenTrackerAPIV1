@@ -3,6 +3,7 @@
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\API\AuthController;
+use App\Http\Controllers\API\AdminAccessController;
 use App\Http\Controllers\API\PasswordResetController;
 use App\Http\Controllers\BalanceController;
 use App\Http\Controllers\IncomeController;
@@ -42,9 +43,20 @@ Route::middleware('throttle:password-reset')->group(function () {
     Route::post('/reset-password', [PasswordResetController::class, 'resetPassword']);
 });
 
+Route::prefix('admin-access')->middleware('throttle:password-reset')->group(function () {
+    Route::post('/request', [AdminAccessController::class, 'sendOtp']);
+    Route::post('/verify', [AdminAccessController::class, 'verifyOtp']);
+});
+
+Route::middleware('auth.token:sanctum')->prefix('admin-access')->group(function () {
+    Route::get('/requests', [AdminAccessController::class, 'index'])->name('admin-access.index');
+    Route::post('/requests/{userId}/approve', [AdminAccessController::class, 'approve'])
+        ->whereNumber('userId')->name('admin-access.approve');
+});
+
 // Protected routes example
 Route::middleware('auth.token:sanctum')->group(function () {
-    Route::post('/logout', [AuthController::class, 'logout']);
+    Route::post('/logout', [AuthController::class, 'logout'])->name('login.logout');
     Route::get('/password-reset/activity', [PasswordResetController::class, 'activity']);
     Route::get('/profile', [AuthController::class, 'profile']);
     Route::patch('/profile', [AuthController::class, 'updateProfile']);
