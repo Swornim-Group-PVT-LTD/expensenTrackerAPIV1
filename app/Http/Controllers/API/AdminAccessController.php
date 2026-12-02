@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class AdminAccessController extends Controller
 {
@@ -137,13 +138,61 @@ class AdminAccessController extends Controller
     {
         $this->requireSuperadmin($request);
 
-        $data = $request->validate(['status' => 'sometimes|required|string|in:current,deleted']);
+        $data = $request->validate([
+            'status' => 'sometimes|required|string|in:current,deleted',
+            'account_group' => 'sometimes|required|string|in:all,individual,corporate,admin,superadmin',
+            'search' => 'nullable|string|max:120',
+            'created_from' => 'nullable|date_format:Y-m-d\TH:i:sP',
+            'created_to' => 'nullable|date_format:Y-m-d\TH:i:sP',
+        ]);
         $query = User::query();
 
         if (($data['status'] ?? 'current') === 'deleted') {
             $query->whereNotNull('deleted_at')->orderByDesc('deleted_at');
         } else {
             $query->whereNull('deleted_at');
+        }
+
+        switch ($data['account_group'] ?? 'all') {
+            case 'individual':
+                $query->whereNull('access_role')
+                    ->whereIn(DB::raw('LOWER(TRIM(user_type))'), ['i', 'individual']);
+                break;
+            case 'corporate':
+                $query->whereNull('access_role')
+                    ->whereIn(DB::raw('LOWER(TRIM(user_type))'), ['c', 'company', 'corporate', 'company/corporate']);
+                break;
+            case 'admin':
+                $query->where('access_role', User::ROLE_ADMIN);
+                break;
+            case 'superadmin':
+                $query->where('access_role', User::ROLE_SUPERADMIN);
+                break;
+        }
+
+        $words = preg_split('/\s+/u', trim($data['search'] ?? ''), -1, PREG_SPLIT_NO_EMPTY);
+        foreach ($words as $word) {
+            $pattern = '%' . strtr(mb_strtolower($word), ['!' => '!!', '%' => '!%', '_' => '!_']) . '%';
+            $query->where(function ($matches) use ($pattern) {
+                $matches->whereRaw("LOWER(first_name) LIKE ? ESCAPE '!'", [$pattern])
+                    ->orWhereRaw("LOWER(middle_name) LIKE ? ESCAPE '!'", [$pattern])
+                    ->orWhereRaw("LOWER(last_name) LIKE ? ESCAPE '!'", [$pattern])
+                    ->orWhereRaw("LOWER(email) LIKE ? ESCAPE '!'", [$pattern]);
+            });
+        }
+
+        $timezone = config('app.timezone');
+        $from = isset($data['created_from']) ? Carbon::parse($data['created_from'])->tz($timezone) : null;
+        $to = isset($data['created_to']) ? Carbon::parse($data['created_to'])->tz($timezone) : null;
+
+        if ($from && $to && $from->gt($to)) {
+            throw ValidationException::withMessages(['created_to' => 'Created to must be at or after Created from.']);
+        }
+        if ($from) {
+            $query->where('created_at', '>=', $from->toDateTimeString());
+        }
+        if ($to) {
+            $query->where('created_at', '<=', $to->toDateTimeString());
         }
 
         $users = $query->orderByDesc('id')->paginate(25, [
