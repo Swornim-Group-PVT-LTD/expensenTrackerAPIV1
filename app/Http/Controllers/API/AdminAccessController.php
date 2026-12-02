@@ -137,10 +137,19 @@ class AdminAccessController extends Controller
     {
         $this->requireSuperadmin($request);
 
-        $users = User::orderByDesc('id')->paginate(25, [
+        $data = $request->validate(['status' => 'sometimes|required|string|in:current,deleted']);
+        $query = User::query();
+
+        if (($data['status'] ?? 'current') === 'deleted') {
+            $query->whereNotNull('deleted_at')->orderByDesc('deleted_at');
+        } else {
+            $query->whereNull('deleted_at');
+        }
+
+        $users = $query->orderByDesc('id')->paginate(25, [
             'id', 'first_name', 'middle_name', 'last_name', 'email', 'user_type', 'access_role', 'created_at',
             'is_active', 'deleted_at',
-        ]);
+        ])->withQueryString();
         $users->through(fn (User $user) => $this->directoryUser($user));
 
         return response()->json($users)->header('Cache-Control', 'no-store');
