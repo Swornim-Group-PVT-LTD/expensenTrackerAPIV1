@@ -140,16 +140,23 @@ class AuthController extends Controller
     // Login user
     public function login(Request $request)
     {
-        $request->validate([
+        $credentials = $request->validate([
             'email' => 'required|string|email',
             'password' => 'required|string',
+            'login_type' => 'sometimes|required|string|in:main,admin,superadmin',
         ]);
 
-        $user = User::where('email', $request->email)->first();
+        $requiredRole = match ($credentials['login_type'] ?? 'main') {
+            'admin' => User::ROLE_ADMIN,
+            'superadmin' => User::ROLE_SUPERADMIN,
+            default => null,
+        };
 
-        if (! $user || ! Hash::check($request->password, $user->password)) {
+        $user = User::where('email', $credentials['email'])->first();
+
+        if (!$user || !Hash::check($credentials['password'], $user->password) || $user->access_role !== $requiredRole) {
             return response()->json([
-                'message' => 'Invalid email or password',
+                'message' => 'Invalid credentials for this sign-in page.',
             ], 401); // Unauthorized
         }
 

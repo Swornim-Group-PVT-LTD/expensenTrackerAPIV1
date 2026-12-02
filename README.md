@@ -59,8 +59,12 @@ To provision a superadmin directly in the database, run the following from the d
 php artisan admin:provision-superadmin sachinmrjn001@gmail.com
 ```
 
-The command inserts a new row in `users` or updates the matching account. It hashes the password, sets `access_role` to `sa`, and revokes any previous API tokens for that account. The superadmin uses the same sign-in page and lands on the approval view. Their authenticated API access is restricted to reviewing requests, approving requests, and signing out.
+The command hashes the password, sets the superadmin role, and revokes existing API tokens for that account. The superadmin signs in at `/superadmin` and lands on the approval view. Their authenticated API access is restricted to reviewing requests, approving requests, and signing out.
 
 - `POST /api/admin-access/request` accepts `{"email":"user@example.com"}` and sends an email code to an eligible registered user.
 - `POST /api/admin-access/verify` accepts `{"email":"user@example.com","otp":"012345"}` and submits the verified request to the superadmin. Configure real production mail delivery using the deployment's `MAIL_*` settings.
 - `GET /api/admin-access/requests` and `POST /api/admin-access/requests/{userId}/approve` require a superadmin bearer token. The list contains request and verification metadata. Codes are stored as keyed hashes and delivered to the requester by email.
+
+### Login types
+
+`POST /api/login` accepts `email`, `password`, and `login_type`. Use `main` for regular individual and company accounts, `admin` for accounts with role `a`, and `superadmin` for accounts with role `sa`. Omitting `login_type` uses `main`. A valid password with the wrong login type returns HTTP 401 before an access token is issued.
