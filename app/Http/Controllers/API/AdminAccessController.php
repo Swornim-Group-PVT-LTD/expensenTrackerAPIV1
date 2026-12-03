@@ -262,6 +262,24 @@ class AdminAccessController extends Controller
         }, 3);
     }
 
+    public function revokeAdminRole(Request $request, int $userId)
+    {
+        $this->requireSuperadmin($request);
+
+        return DB::transaction(function () use ($userId) {
+            $user = $this->manageableUser($userId);
+
+            if ($user->access_role === User::ROLE_ADMIN) {
+                $user->forceFill(['access_role' => null])->save();
+                $this->requests()->where('user_id', $userId)
+                    ->update(['approved_at' => null, 'approved_by' => null]);
+                $this->revokeAccountAccess($user);
+            }
+
+            return response()->json(['data' => $this->directoryUser($user)]);
+        }, 3);
+    }
+
     private function manageableUser(int $userId, bool $allowDeleted = false): User
     {
         $user = User::whereKey($userId)->lockForUpdate()->firstOrFail();
