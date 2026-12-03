@@ -54,6 +54,8 @@ Route::middleware('auth.token:sanctum')->prefix('admin-access')->group(function 
         ->whereNumber('userId')->name('admin-access.users.update');
     Route::patch('/users/{userId}/status', [AdminAccessController::class, 'updateUserStatus'])
         ->whereNumber('userId')->name('admin-access.users.status');
+    Route::delete('/users/{userId}/admin-role', [AdminAccessController::class, 'revokeAdminRole'])
+        ->whereNumber('userId')->name('admin-access.users.revoke-admin');
     Route::delete('/users/{userId}', [AdminAccessController::class, 'deleteUser'])
         ->whereNumber('userId')->name('admin-access.users.delete');
     Route::get('/requests', [AdminAccessController::class, 'index'])->name('admin-access.index');
