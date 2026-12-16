@@ -119,22 +119,7 @@ class ExpenseController extends Controller
                 ]);
             }
 
-            // ----------------------------------------------------------------
-            // Check sufficient balance
-            // ----------------------------------------------------------------
-
             $expenseAmount = (float) $request->add_expenses;
-
-            if ((float) $dailyBalance->closing_balance < $expenseAmount) {
-
-                DB::rollBack();
-
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Insufficient balance to complete this expense.',
-                    'available_balance' => (float) $dailyBalance->closing_balance,
-                ], 400);
-            }
 
             // ----------------------------------------------------------------
             // Generate Expense SN
@@ -434,33 +419,6 @@ class ExpenseController extends Controller
                 ->first();
 
             if ($dailyBalance) {
-
-                /*
-                 * Add the old expense back temporarily.
-                 *
-                 * Example:
-                 * Current balance = 8,000
-                 * Old expense = 2,000
-                 * Available = 10,000
-                 *
-                 * Then compare new expense against that amount.
-                 */
-
-                $availableBalance =
-                    (float) $dailyBalance->closing_balance +
-                    $oldAmount;
-
-                if ($newAmount > $availableBalance) {
-
-                    DB::rollBack();
-
-                    return response()->json([
-                        'success' => false,
-                        'message' => 'Insufficient balance for updated expense.',
-                        'available_balance' =>
-                            (float) $availableBalance,
-                    ], 400);
-                }
 
                 // ------------------------------------------------------------
                 // Adjust daily debit

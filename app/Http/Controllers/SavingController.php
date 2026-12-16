@@ -290,18 +290,6 @@ class SavingController extends Controller
                 ]);
             }
 
-            // Deduct from balance if requested
-            if ($request->want_to_deduct_from_balance) {
-
-                if ($dailyBalance->closing_balance < $request->add_saving) {
-                    DB::rollBack();
-                    return response()->json([
-                        'message' => 'Insufficient balance.',
-                        'available_balance' => (float) $dailyBalance->closing_balance,
-                    ], 400);
-                }
-            }
-
             // Generate SN
             $sn = 'SAV' . str_pad((Saving::max('id') ?? 0) + 1, 6, '0', STR_PAD_LEFT);
 
@@ -448,22 +436,7 @@ class SavingController extends Controller
                     $dailyBalance->total_debit -= $oldAmount;
                 }
 
-                // Check new deduction
                 if ($newFlag) {
-
-                    $availableBalance =
-                        $dailyBalance->opening_balance +
-                        $dailyBalance->total_credit -
-                        $dailyBalance->total_debit;
-
-                    if ($newAmount > $availableBalance) {
-                        DB::rollBack();
-                        return response()->json([
-                            'message' => 'You tried to save more than the available balance.',
-                            'availableBalance' => (float) $availableBalance
-                        ], 400);
-                    }
-
                     $dailyBalance->total_debit += $newAmount;
                 }
 

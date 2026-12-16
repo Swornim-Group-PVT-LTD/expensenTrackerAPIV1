@@ -70,15 +70,6 @@ class InvestmentController extends Controller
                 ]);
             }
 
-            // Check sufficient balance
-            if ($dailyBalance->closing_balance < $request->add_investment) {
-                DB::rollBack();
-                return response()->json([
-                    'message' => 'Insufficient balance.',
-                    'available_balance' => (float) $dailyBalance->closing_balance,
-                ], 400);
-            }
-
             // Generate SN
             $sn = 'INV' . str_pad((Investment::max('id') ?? 0) + 1, 6, '0', STR_PAD_LEFT);
 
@@ -197,17 +188,6 @@ class InvestmentController extends Controller
                 ->first();
 
             if ($dailyBalance) {
-
-                $availableBalance =
-                    $dailyBalance->closing_balance + $oldAmount;
-
-                if ($newAmount > $availableBalance) {
-                    DB::rollBack();
-                    return response()->json([
-                        'message' => 'Insufficient balance.',
-                        'available_balance' => (float) $availableBalance,
-                    ], 400);
-                }
 
                 // Adjust debit
                 $dailyBalance->total_debit =
