@@ -20,6 +20,7 @@ class IncomeController extends Controller
         $request->validate([
             'add_income'      => 'required|numeric|min:0',
             'income_category' => 'required|string',
+            'remarks' => 'nullable|string|max:255',
         ]);
 
         $user  = Auth::user();
@@ -90,6 +91,7 @@ class IncomeController extends Controller
                 'add_income'      => $request->add_income,
                 'total_income'    => $newTotal,
                 'income_category' => $request->income_category,
+                'remarks' => $request->input('remarks'),
                 'created_date'    => $today,
                 'updated_date'    => $today,
             ]);
@@ -117,6 +119,7 @@ class IncomeController extends Controller
                     'add_income'      => (float) $income->add_income,
                     'total_income'    => (float) $income->total_income,
                     'income_category' => $income->income_category,
+                    'remarks' => $income->remarks,
                     'created_date'    => $income->created_date,
                     'updated_date'    => $income->updated_date,
                 ],
@@ -243,6 +246,7 @@ class IncomeController extends Controller
                 'add_income'      => (float) $income->add_income,
                 'total_income'    => $cumulativeTotal,
                 'income_category' => $income->income_category,
+                'remarks' => $income->remarks,
                 'created_date'    => $income->created_date,
                 'updated_date'    => $income->updated_date,
             ];
@@ -456,6 +460,7 @@ class IncomeController extends Controller
                     'add_income'      => (float) $income->add_income,
                     'total_income'    => (float) $income->total_income,
                     'income_category' => $income->income_category,
+                    'remarks' => $income->remarks,
                     'created_date'    => $income->created_date,
                     'updated_date'    => $income->updated_date,
                 ],
