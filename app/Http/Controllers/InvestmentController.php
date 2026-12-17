@@ -168,7 +168,8 @@ class InvestmentController extends Controller
             ], 404);
         }
 
-        $request->validate([
+        $validated = $request->validate([
+            'remarks' => 'sometimes|nullable|string|max:255',
             'add_investment' => 'required|numeric|min:0',
             'investment_category' => 'required|string',
         ]);
@@ -229,6 +230,10 @@ class InvestmentController extends Controller
                 ->sum('add_investment') + $newAmount;
 
             // Update investment
+            if (array_key_exists('remarks', $validated)) {
+                $investment->remarks = $validated['remarks'];
+            }
+
             $investment->update([
                 'add_investment'      => $newAmount,
                 'investment_category' => $request->investment_category,

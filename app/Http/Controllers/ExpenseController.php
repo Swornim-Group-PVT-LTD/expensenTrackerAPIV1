@@ -333,7 +333,8 @@ class ExpenseController extends Controller
 
         $customerid = $user->customerid;
 
-        $request->validate([
+        $validated = $request->validate([
+            'remarks' => 'sometimes|nullable|string|max:255',
             'add_expenses' => [
                 'nullable',
                 'numeric',
@@ -539,6 +540,10 @@ class ExpenseController extends Controller
             // ----------------------------------------------------------------
 
             $expense->updated_date = now();
+
+            if (array_key_exists('remarks', $validated)) {
+                $expense->remarks = $validated['remarks'];
+            }
 
             $expense->save();
 
