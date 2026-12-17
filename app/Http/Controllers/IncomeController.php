@@ -385,7 +385,8 @@ class IncomeController extends Controller
             ], 404);
         }
 
-        $request->validate([
+        $validated = $request->validate([
+            'remarks' => 'sometimes|nullable|string|max:255',
             'add_income'      => 'required|numeric|min:0',
             'income_category' => 'required|string',
         ]);
@@ -424,6 +425,10 @@ class IncomeController extends Controller
                 ->sum('add_income') + $newAmount;
 
             $income->total_income = $totalIncome;
+
+            if (array_key_exists('remarks', $validated)) {
+                $income->remarks = $validated['remarks'];
+            }
 
             $income->save();
 

@@ -394,7 +394,8 @@ class SavingController extends Controller
             ], 401);
         }
 
-        $request->validate([
+        $validated = $request->validate([
+            'remarks' => 'sometimes|nullable|string|max:255',
             'add_saving' => 'required|numeric|min:0',
             'saving_category' => 'required|string',
             'want_to_deduct_from_balance' => 'required|boolean',
@@ -484,6 +485,10 @@ class SavingController extends Controller
                 ->sum(DB::raw(Saving::NET_AMOUNT)) + $newAmount;
 
             // Update saving
+            if (array_key_exists('remarks', $validated)) {
+                $saving->remarks = $validated['remarks'];
+            }
+
             $saving->update([
                 'add_saving'                  => $newAmount,
                 'saving_category'             => $request->saving_category,
