@@ -12,6 +12,7 @@ class Income extends Model
         'add_income',
         'total_income',
         'income_category',
+        'remarks',
         'created_date',
         'updated_date',
     ];

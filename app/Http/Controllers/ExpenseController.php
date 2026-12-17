@@ -27,6 +27,7 @@ class ExpenseController extends Controller
         $request->validate([
             'add_expenses' => 'required|numeric|min:0',
             'expense_category' => 'required|string|max:255',
+            'remarks' => 'nullable|string|max:255',
 
             // Receipt is optional
             'upload_receipt' => [
@@ -165,6 +166,7 @@ class ExpenseController extends Controller
                 'add_expenses' => $expenseAmount,
                 'total_expenses' => $newTotal,
                 'expense_category' => $request->expense_category,
+                'remarks' => $request->input('remarks'),
 
                 // Receipt initially null
                 'upload_receipt' => null,
@@ -230,6 +232,7 @@ class ExpenseController extends Controller
                     'add_expenses' => (float) $expense->add_expenses,
                     'total_expenses' => (float) $expense->total_expenses,
                     'expense_category' => $expense->expense_category,
+                    'remarks' => $expense->remarks,
 
                     'upload_receipt_url' =>
                         $expense->upload_receipt
@@ -581,6 +584,7 @@ class ExpenseController extends Controller
 
                     'expense_category' =>
                         $expense->expense_category,
+                    'remarks' => $expense->remarks,
 
                     'upload_receipt_url' =>
                         $expense->upload_receipt
@@ -824,6 +828,7 @@ class ExpenseController extends Controller
 
                     'expense_category' =>
                         $expense->expense_category,
+                    'remarks' => $expense->remarks,
 
                     'upload_receipt_url' =>
                         $receiptUrl,

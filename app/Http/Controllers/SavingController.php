@@ -239,6 +239,7 @@ class SavingController extends Controller
         $request->validate([
             'add_saving' => 'required|numeric|min:0',
             'saving_category' => 'required|string',
+            'remarks' => 'nullable|string|max:255',
             'want_to_deduct_from_balance' => 'required|boolean',
         ]);
 
@@ -318,6 +319,7 @@ class SavingController extends Controller
                 'add_saving'                   => $request->add_saving,
                 'total_saving'                 => $newTotal,
                 'saving_category'              => $request->saving_category,
+                'remarks' => $request->input('remarks'),
                 'want_to_deduct_from_balance'  => $request->want_to_deduct_from_balance,
                 'created_date'                 => $today,
                 'updated_date'                 => $today,
@@ -349,6 +351,7 @@ class SavingController extends Controller
                     'add_saving'                   => (float) $saving->add_saving,
                     'total_saving'                 => (float) $saving->total_saving,
                     'saving_category'              => $saving->saving_category,
+                    'remarks' => $saving->remarks,
                     'want_to_deduct_from_balance'  => (bool) $saving->want_to_deduct_from_balance,
                     'created_date'                 => $saving->created_date,
                     'updated_date'                 => $saving->updated_date,

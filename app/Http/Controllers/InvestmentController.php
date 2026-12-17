@@ -20,6 +20,7 @@ class InvestmentController extends Controller
         $request->validate([
             'add_investment' => 'required|numeric|min:0',
             'investment_category' => 'required|string',
+            'remarks' => 'nullable|string|max:255',
         ]);
 
         $user  = Auth::user();
@@ -95,6 +96,7 @@ class InvestmentController extends Controller
                 'add_investment'      => $request->add_investment,
                 'total_investment'    => $newTotal,
                 'investment_category' => $request->investment_category,
+                'remarks' => $request->input('remarks'),
                 'created_date'        => $today,
                 'updated_date'        => $today,
             ]);

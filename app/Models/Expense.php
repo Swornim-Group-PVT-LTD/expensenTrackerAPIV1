@@ -17,6 +17,7 @@ class Expense extends Model
         'add_expenses',
         'total_expenses',
         'expense_category',
+        'remarks',
         'upload_receipt',
         'created_date',
         'updated_date',

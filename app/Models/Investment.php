@@ -17,6 +17,7 @@ class Investment extends Model
         'add_investment',
         'total_investment',
         'investment_category',
+        'remarks',
         'created_date',
         'updated_date',
     ];
