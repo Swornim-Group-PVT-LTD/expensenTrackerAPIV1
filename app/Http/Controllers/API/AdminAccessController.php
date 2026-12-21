@@ -4,11 +4,10 @@ namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\AccountMail;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -50,7 +49,10 @@ class AdminAccessController extends Controller
 
         if ($delivery) {
             [$email, $otp] = $delivery;
-            $this->mail($email, 'ExpenseTracker admin access code', "Your admin access verification code is {$otp}. It expires in 10 minutes.");
+            AccountMail::send($email, 'ExpenseTracker admin access code', 'otp', [
+                'otp' => $otp,
+                'minutes' => 10,
+            ]);
         }
 
         return response()->json(['message' => 'If this account is eligible, a verification code will be sent to its registered email.'], 202);
@@ -92,7 +94,10 @@ class AdminAccessController extends Controller
         }
 
         foreach (User::where('access_role', User::ROLE_SUPERADMIN)->where('is_active', true)->whereNull('deleted_at')->pluck('email') as $email) {
-            $this->mail($email, 'ExpenseTracker admin access request', "{$verifiedEmail} verified their email and requested admin access. Sign in to review it.");
+            AccountMail::send($email, 'ExpenseTracker admin access request', 'notification', [
+                'heading' => 'Admin access request',
+                'body' => "{$verifiedEmail} verified their email and requested admin access. Sign in to review it.",
+            ]);
         }
 
         return response()->json(['message' => 'Your admin access request was sent for approval.']);
@@ -359,14 +364,5 @@ class AdminAccessController extends Controller
     private function digest(User $user, string $otp): string
     {
         return hash_hmac('sha256', json_encode(['admin-access', $user->id, $user->email, $otp], JSON_THROW_ON_ERROR), config('app.key'));
-    }
-
-    private function mail(string $email, string $subject, string $body): void
-    {
-        try {
-            Mail::raw($body, fn ($message) => $message->to($email)->subject($subject));
-        } catch (\Exception $exception) {
-            Log::warning('Admin access email delivery failed.', ['exception_type' => get_class($exception)]);
-        }
     }
 }

@@ -4,12 +4,11 @@ namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\AccountMail;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 
 class PasswordResetController extends Controller
 {
@@ -77,14 +76,10 @@ class PasswordResetController extends Controller
         if ($delivery) {
             [$email, $otp] = $delivery;
 
-            try {
-                Mail::raw(
-                    "Your ExpenseTracker password reset code is {$otp}. It expires in " . self::EXPIRY_MINUTES . " minutes.",
-                    fn ($message) => $message->to($email)->subject('ExpenseTracker password reset code')
-                );
-            } catch (\Exception $exception) {
-                Log::warning('Password reset email delivery failed.', ['exception_type' => get_class($exception)]);
-            }
+            AccountMail::send($email, 'ExpenseTracker password reset code', 'reset-password', [
+                'otp' => $otp,
+                'minutes' => self::EXPIRY_MINUTES,
+            ]);
         }
 
         return response()->json(['message' => 'If the account exists, a reset code will be sent to its email address.'], 202);
@@ -149,6 +144,8 @@ class PasswordResetController extends Controller
             $user->forceFill(['password' => Hash::make($data['password'])])->save();
             $user->tokens()->delete();
             $challenge->update(['otp_hash' => null, 'reset_token_hash' => null]);
+
+            DB::afterCommit(fn () => AccountMail::passwordChanged($user->email));
 
             return response()->json(['message' => 'Password changed successfully. Please sign in again.']);
         }, 3);

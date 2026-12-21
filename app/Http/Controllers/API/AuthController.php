@@ -5,13 +5,13 @@ namespace App\Http\Controllers\API;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\User;
+use App\Services\AccountMail;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
-use Illuminate\Support\Facades\Log;
 
 class AuthController extends Controller
 {
@@ -125,6 +125,10 @@ class AuthController extends Controller
 
         $token = $user->createToken('auth_token')->plainTextToken;
 
+        AccountMail::send($user->email, 'Welcome to '.config('mail.brand'), 'welcome', [
+            'name' => $user->first_name,
+        ]);
+
         /*
         |--------------------------------------------------------------------------
         | Response
@@ -236,6 +240,10 @@ class AuthController extends Controller
                 File::delete(public_path($logoPath));
             }
             throw $exception;
+        }
+
+        if (isset($validated['password'])) {
+            AccountMail::passwordChanged($user->email);
         }
 
         return response()->json([
