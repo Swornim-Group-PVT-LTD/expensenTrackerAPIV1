@@ -2,6 +2,9 @@
 
 return [
 
+    'brand' => env('MAIL_BRAND', 'Swornim Group'),
+    'frontend_url' => env('FRONTEND_URL'),
+
     /*
     |--------------------------------------------------------------------------
     | Default Mailer
