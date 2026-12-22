@@ -18,6 +18,8 @@ use App\Http\Controllers\CurrencyController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExpenseThresholdController;
 use App\Http\Controllers\InvoiceController;
+use App\Http\Controllers\InvoiceEmailController;
+use App\Http\Controllers\API\EmailTemplateController;
 /*
 |--------------------------------------------------------------------------
 | API RoutesSS
@@ -198,7 +200,15 @@ Route::middleware('auth.token:sanctum')->group(function () {
     Route::post('/invoices', [InvoiceController::class, 'addInvoice']);
     Route::get('/invoices', [InvoiceController::class, 'getInvoiceList']);
     Route::get('/invoices/{sn}', [InvoiceController::class, 'getInvoice']);
+    Route::get('/invoices/{sn}/email', [InvoiceEmailController::class, 'prepare']);
+    Route::post('/invoices/{sn}/email', [InvoiceEmailController::class, 'send'])->middleware('throttle:5,1');
     Route::put('/invoices/{sn}', [InvoiceController::class, 'updateInvoice']);
     Route::patch('/invoices/{sn}/status', [InvoiceController::class, 'updateInvoiceStatus']);
     Route::delete('/invoices/{sn}', [InvoiceController::class, 'deleteInvoice']);
+});
+
+Route::middleware('auth.token:sanctum')->prefix('admin/email-templates')->group(function () {
+    Route::get('/', [EmailTemplateController::class, 'index'])->name('email-templates.index');
+    Route::get('/{key}', [EmailTemplateController::class, 'show'])->name('email-templates.show');
+    Route::put('/invoice', [EmailTemplateController::class, 'updateInvoice'])->name('email-templates.update-invoice');
 });
