@@ -5,11 +5,13 @@
 @endsection
 
 @section('content')
-    <p>Dear Valued Customer,</p>
     @if (!empty($attached))
         <p style="white-space:pre-line">{{ $intro ?? 'Please find your invoice attached.' }}</p>
     @endif
-    <p>Invoice amount: <strong>{{ $amount }}</strong></p>
+    <p style="margin:18px 0">
+        <strong>Invoice amount:</strong>
+        <strong style="font-size:23px;line-height:1.35;color:#082c28">{{ $amount }}</strong>
+    </p>
     @if (!empty($invoiceDate))
         <p>Invoice date: {{ $invoiceDate }}</p>
     @endif
@@ -21,3 +23,4 @@
     @endif
     <p>Thank you for your business.</p>
 @endsection
+
